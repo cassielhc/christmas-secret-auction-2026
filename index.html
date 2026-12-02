@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>聖誕秘密拍賣會2026</title>
+<style>
+body{font-family:-apple-system,"PingFang HK","Microsoft JhengHei",sans-serif;background:#FFF8F0;margin:0;padding:0}
+.page{display:none;min-height:100vh;padding:18px;box-sizing:border-box}
+.page.active{display:block}
+.card{background:#fff;border-radius:18px;padding:20px;margin:14px 0;box-shadow:0 4px 16px rgba(0,0,0,.07)}
+h1{font-size:26px;margin:8px 0} h2{font-size:21px;margin:6px 0}
+.cover-img{width:100%;border-radius:18px;display:block}
+.name-btn{display:block;width:100%;padding:14px;margin:8px 0;border:1.5px solid #eee;border-radius:14px;background:#fff;font-size:16px;font-weight:700;cursor:pointer}
+.name-btn.selected{background:#111;color:#fff;border-color:#111}
+textarea{width:100%;height:110px;padding:12px;border:1.5px solid #ddd;border-radius:12px;font-size:15px;box-sizing:border-box}
+button.main{width:100%;padding:15px;border:0;border-radius:14px;background:#C0392B;color:#fff;font-size:16px;font-weight:800;cursor:pointer;margin-top:10px}
+button.main:disabled{background:#ccc}
+button.grey{width:100%;padding:12px;border:0;border-radius:12px;background:#eee;font-size:14px;margin-top:8px}
+.small{color:#777;font-size:13px;line-height:1.7}
+#wheelWrap{position:relative;width:300px;height:300px;margin:18px auto}
+#wheel{width:100%;height:100%;border-radius:50%;border:6px solid #8B4513;transition:transform 4s cubic-bezier(.15,.9,.25,1)}
+#pointer{position:absolute;top:-8px;left:50%;transform:translateX(-50%);font-size:30px;z-index:2}
+.result{font-size:20px;font-weight:800;text-align:center;margin:12px 0}
+</style></head><body>
+
+<!-- 第 1 頁：封面 + 揀你係邊個 -->
+<div id="p1" class="page active">
+<img src="cover.jpg" class="cover-img">
+<h1>🎄 聖誕秘密拍賣會2026</h1>
+<div class="card" style="text-align:left">
+<p style="font-weight:800;margin:0 0 8px 0">每日拍賣 1 張禮物線索卡，為期10日。</p>
+<p class="small" style="margin:0;line-height:1.9">
+• 朝早 10:00（開盤）：主持喺群組公布今日拍賣邊個嘅禮物線索卡。<br>
+• 夜晚 09:30 前（用技能）：有技能嘅角色，想發動技能既就要喺呢個時間前發動。<br>
+• 夜晚 10:00 截止（出價）：所有人寫低你出幾多錢整數，可以出 0 蚊；唔覆當 0 蚊。<br>
+• 夜晚 10:05（開標）：主持公布邊個最高價贏咗，同埋成交價係幾多。
+</p>
+</div>
+<p class="small"><b>第一步：揀返你係邊個</b></p>
+<div id="nameList"></div>
+<button class="main" id="btnToClue" disabled onclick="goClue()">我係 <span id="pickedName"></span>，去寫禮物線索 →</button>
+</div>
+
+<!-- 第 2 頁：寫禮物線索 -->
+<div id="p2" class="page">
+<h2>🎁 寫低你份禮物嘅線索</h2>
+<p class="small">寫一句提示俾人估你買咗咩禮物。唔好直接寫答案。<br><b>交咗之後冇得再改。</b></p>
+<div class="card">
+<textarea id="clueInput" placeholder="例如：如果你是怕凍的人你會十分喜歡..."></textarea>
+<p class="small" id="cluePreview"></p>
+<button class="main" onclick="submitClue()">確認提交，就唔可以再改</button>
+<button class="grey" onclick="backToP1()">← 返去揀名</button>
+</div>
+</div>
+
+<!-- 第 3 頁：轉輪盤抽角色 -->
+<div id="p3" class="page">
+<h2>🎡 抽角色</h2>
+<p class="small">你嘅線索已鎖死：<b id="myClueShow"></b><br><br>輪盤上有 10 個角色：<br><b>5個聖誕平民 + 5個有功能角色</b><br>㩒開始轉，停到邊個就係你嘅角色，得你自己知。</p>
+<div id="wheelWrap"><div id="pointer">🔻</div><canvas id="wheel" width="300" height="300"></canvas></div>
+<button class="main" id="spinBtn" onclick="spin()">🎡 開始轉動</button>
+<div class="result" id="spinResult"></div>
+<div class="card" id="roleCard" style="display:none">
+<b id="roleTitle"></b><p class="small" id="roleDesc"></p>
+<button class="main" onclick="startGame()">✅ 我知啦，開始遊戲 →</button>
+</div>
+<button class="grey" onclick="location.reload()">↺ 重新開始（測試用）</button>
+</div>
+
+<script>
+const NAMES=["Cassie","Tsz Kwan","Ibsen","Kiu","Pei","Vanessa","Chin Ting","Alex","Yan Yin","Sohand"];
+const ROLES=[
+ {name:"聖誕平民1",desc:"底金有130蚊,冇技能，靠出價同運氣贏, good luck!。",color:"#A7AD98"},
+ {name:"聖誕平民2",desc:"底金有130蚊,冇技能，靠出價同運氣贏, good luck!。",color:"#A7AD98"},
+ {name:"聖誕平民3",desc:"底金有130蚊,冇技能，靠出價同運氣贏, good luck!。",color:"#A7AD98"},
+ {name:"聖誕平民4",desc:"底金有130蚊,冇技能，靠出價同運氣贏, good luck!。",color:"#A7AD98"},
+ {name:"聖誕平民5",desc:"底金有130蚊,冇技能，靠出價同運氣贏, good luck!。",color:"#A7AD98"},
+ {name:"裁判",desc:"底金有100蚊,你既技能係夜晚 09:30 前指定 1 名玩家，令對方今晚出價直接變 0 蚊。",color:"#551F2B"},
+ {name:"怪盜",desc:"底金有100蚊,你既技能係夜晚 10:00 前（最後兩日唔用得），隨時直接搶走任何一
+人手上已贏返嚟嘅 1 張禮物提示卡。",color:"#B89A62"},
+ {name:"金融大鱷",desc:"底金有100蚊,你既技能係夜晚 09:30 前發動，今晚暗標出價自動 × 1.5 倍計算。",color:"#233C32"},
+ {name:"破壞王",desc:"底金有100蚊,你既技能係夜晚 09:30 前發動，將今晚贏家規則強制改為「第二高價贏」或「全場
+最低非零價（>=1 蚊）贏。",color:"#9B3E3B"},
+ {name:"核數師",desc:"底金有100蚊,你既技能係夜晚 10:00 截標前指定 1 名玩家，即時秘密查詢對方目前嘅準確餘
+額。限用 2 次",color:"#E7DDC9"},
+];
+let me="", myClue="", myRole=null, spinning=false, currentDeg=0;
+document.getElementById("nameList").innerHTML=NAMES.map(n=>`<button class="name-btn" onclick="pickName('${n}',this)">${n}</button>`).join("");
+function pickName(n,el){ me=n; document.querySelectorAll(".name-btn").forEach(b=>b.classList.remove("selected")); el.classList.add("selected"); document.getElementById("btnToClue").disabled=false; document.getElementById("pickedName").innerText=n; }
+function goClue(){ if(!me) return; document.getElementById("p1").classList.remove("active"); document.getElementById("p2").classList.add("active"); document.getElementById("me2").innerText=me; }
+function backToP1(){ document.getElementById("p2").classList.remove("active"); document.getElementById("p1").classList.add("active"); }
+document.getElementById("clueInput").addEventListener("input",e=>{ document.getElementById("cluePreview").innerText=e.target.value?"預覽："+e.target.value:""; });
+function submitClue(){ let v=document.getElementById("clueInput").value.trim(); if(!v){alert("唔好留空，寫返句線索");return;} if(!confirm("你係 "+me+"\n你寫嘅禮物線索係：\n\n"+v+"\n\n交咗之後就冇得改，確定？"))return; myClue=v; document.getElementById("p2").classList.remove("active"); document.getElementById("p3").classList.add("active"); document.getElementById("me3").innerText=me; document.getElementById("myClueShow").innerText=myClue; drawWheel(); }
+function drawWheel(){
+ let c=document.getElementById("wheel"), ctx=c.getContext("2d"), cx=150, cy=150;
+ ROLES.forEach((r,i)=>{
+   let a0=i*36*Math.PI/180, a1=(i+1)*36*Math.PI/180;
+   ctx.beginPath(); ctx.moveTo(cx,cy); ctx.arc(cx,cy,150,a0,a1); ctx.closePath(); ctx.fillStyle=r.color; ctx.fill(); ctx.strokeStyle="#fff"; ctx.stroke();
+   ctx.save(); ctx.translate(cx,cy); ctx.rotate(a0+18*Math.PI/180); ctx.textAlign="right"; ctx.fillStyle="#333"; ctx.font="bold 13px sans-serif"; ctx.fillText(r.name,135,5); ctx.restore();
+ });
+}
+function spin(){
+ if(spinning) return; spinning=true; document.getElementById("spinResult").innerText="轉緊...";
+ let idx=Math.floor(Math.random()*10);
+ let targetDeg=360*6 + (360 - idx*36 - 18);
+ currentDeg+=targetDeg;
+ document.getElementById("wheel").style.transform=`rotate(${currentDeg}deg)`;
+ setTimeout(()=>{
+   myRole=ROLES[idx];
+   document.getElementById("spinResult").innerText="🎉 你抽到："+myRole.name;
+   document.getElementById("roleTitle").innerText="你係："+myRole.name;
+   document.getElementById("roleDesc").innerText=myRole.desc+"（得你自己知，唔好講俾人知）";
+   document.getElementById("roleCard").style.display="block";
+   document.getElementById("spinBtn").disabled=true; document.getElementById("spinBtn").innerText="已抽完，可以開始諗策略";
+   spinning=false;
+   localStorage.setItem("xmas_step1",JSON.stringify({me,clue:myClue,role:myRole.name}));
+ },4200);
+}
+function startGame(){ alert("第一步完成！\n\n你係："+me+"\n線索："+myClue+"\n角色："+myRole.name+"\n\n下一頁我哋會整「拍賣主版面」，你㩒確定就等我出下一步。"); }
+</script>
+</body></html>
